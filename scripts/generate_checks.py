@@ -19,10 +19,11 @@ def generate_day(day, checks_per_store=200):
         for n in range(1, checks_per_store + 1):
             check_id = f"{store_id}-{day}-{n:04d}"
             ts = start + timedelta(minutes=random.randint(0, 11 * 60))
-            for _ in range(random.randint(1, 4)):  # позиций в чеке
+            n_lines = random.randint(1, 4)  # позиций в чеке
+            for line_no in range(1, n_lines + 1):
                 sku = random.choice(list(PRICES))
                 qty = random.randint(1, 5)
-                rows.append([check_id, ts.strftime("%Y-%m-%d %H:%M"),
+                rows.append([check_id, line_no, ts.strftime("%Y-%m-%d %H:%M"),
                              store_id, sku, qty, PRICES[sku]])
     return rows
 
@@ -34,6 +35,6 @@ if __name__ == "__main__":
     rows = generate_day(day)
     with open(out, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["check_id", "check_ts", "store_id", "sku", "qty", "price"])
+        writer.writerow(["check_id", "line_no", "check_ts", "store_id", "sku", "qty", "price"])
         writer.writerows(rows)
     print(f"{out}: {len(rows)} строк")
