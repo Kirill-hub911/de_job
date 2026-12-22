@@ -1,11 +1,13 @@
 import csv
+import io
 import os
 import sys
-from pathlib import Path
 
 import psycopg
 from dotenv import load_dotenv
 from psycopg import sql
+
+from upload_s3 import BUCKET, get_client
 
 load_dotenv()
 
@@ -18,11 +20,18 @@ CONN = dict(
 )
 
 
-def load_file(path: Path) -> int:
-    with open(path, newline="", encoding="utf-8") as f:
-        reader = csv.reader(f)
-        header = next(reader)
-        rows = list(reader)
+def read_rows_from_s3(day: str):
+    key = f"checks/dt={day}/checks_{day}.csv"
+    obj = get_client().get_object(Bucket=BUCKET, Key=key)
+    text = obj["Body"].read().decode("utf-8")
+    reader = csv.reader(io.StringIO(text, newline=""))
+    header = next(reader)
+    file_name = key.split("/")[-1]
+    return file_name, header, list(reader)
+
+
+def load_day(day: str) -> int:
+    file_name, header, rows = read_rows_from_s3(day)
 
     cols = sql.SQL(", ").join(sql.Identifier(c) for c in header)
     col_defs = sql.SQL(", ").join(
@@ -39,18 +48,18 @@ def load_file(path: Path) -> int:
                 ).format(col_defs)
             )
             cur.execute(
-                "DELETE FROM raw.checks WHERE _source_file = %s", (path.name,)
+                "DELETE FROM raw.checks WHERE _source_file = %s", (file_name,)
             )
             copy_sql = sql.SQL(
                 "COPY raw.checks ({}, _source_file) FROM STDIN"
             ).format(cols)
             with cur.copy(copy_sql) as copy:
                 for row in rows:
-                    copy.write_row(row + [path.name])
+                    copy.write_row(row + [file_name])
     return len(rows)
 
 
 if __name__ == "__main__":
-    file_path = Path(sys.argv[1])
-    n = load_file(file_path)
-    print(f"Загружено {n} строк из {file_path.name}")
+    day = sys.argv[1]
+    n = load_day(day)
+    print(f"Загружено {n} строк за {day}")
