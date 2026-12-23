@@ -12,8 +12,8 @@ from upload_s3 import BUCKET, get_client
 load_dotenv()
 
 CONN = dict(
-    host="localhost",
-    port=5433,
+    host=os.getenv("PG_HOST", "localhost"),
+    port=int(os.getenv("PG_PORT", "5433")),
     dbname=os.environ["PG_DB"],
     user=os.environ["PG_USER"],
     password=os.environ["PG_PASSWORD"],
