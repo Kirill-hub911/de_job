@@ -13,7 +13,10 @@ CREATE TABLE IF NOT EXISTS clean.checks (
     PRIMARY KEY (check_id, line_no)
 );
 
--- Заполнение из raw: можно запускать сколько угодно раз
+-- Убираем этот день и собираем его заново
+DELETE FROM clean.checks
+WHERE _source_file = 'checks_' || %(day)s || '.csv';
+
 INSERT INTO clean.checks (check_id, line_no, check_ts, store_id, sku, qty, price, _source_file)
 SELECT
     check_id,
@@ -25,17 +28,11 @@ SELECT
     price::numeric(12,2),
     _source_file
 FROM raw.checks
-WHERE check_id <> ''
+WHERE _source_file = 'checks_' || %(day)s || '.csv'
+  AND check_id <> ''
   AND line_no  ~ '^[1-9]\d*$'
   AND check_ts ~ '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
   AND store_id ~ '^\d+$'
   AND sku <> ''
   AND qty      ~ '^[1-9]\d*$'
-  AND price    ~ '^\d+(\.\d+)?$'
-ON CONFLICT (check_id, line_no) DO UPDATE SET
-    check_ts     = EXCLUDED.check_ts,
-    store_id     = EXCLUDED.store_id,
-    sku          = EXCLUDED.sku,
-    qty          = EXCLUDED.qty,
-    price        = EXCLUDED.price,
-    _source_file = EXCLUDED._source_file;
+  AND price    ~ '^\d+(\.\d+)?$';

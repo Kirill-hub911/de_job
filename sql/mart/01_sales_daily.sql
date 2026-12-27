@@ -8,6 +8,10 @@ CREATE TABLE IF NOT EXISTS mart.sales_daily (
     PRIMARY KEY (sale_date, store_id)
 );
 
+-- Убираем этот день и считаем его заново
+DELETE FROM mart.sales_daily
+WHERE sale_date = %(day)s::date;
+
 INSERT INTO mart.sales_daily (sale_date, store_id, checks_cnt, lines_cnt, items_qty, revenue)
 SELECT
     check_date,
@@ -17,9 +21,5 @@ SELECT
     sum(qty),
     sum(line_amount)
 FROM clean.checks
-GROUP BY check_date, store_id
-ON CONFLICT (sale_date, store_id) DO UPDATE SET
-    checks_cnt = EXCLUDED.checks_cnt,
-    lines_cnt  = EXCLUDED.lines_cnt,
-    items_qty  = EXCLUDED.items_qty,
-    revenue    = EXCLUDED.revenue;
+WHERE check_date = %(day)s::date
+GROUP BY check_date, store_id;

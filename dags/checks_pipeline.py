@@ -34,13 +34,13 @@ with DAG(
 
     clean = BashOperator(
         task_id="clean",
-        bash_command="python scripts/run_sql.py sql/clean/01_checks.sql",
+        bash_command="python scripts/run_sql.py sql/clean/01_checks.sql " + DAY,
         cwd=PROJECT,
     )
 
     mart = BashOperator(
         task_id="mart",
-        bash_command="python scripts/run_sql.py sql/mart/01_sales_daily.sql",
+        bash_command="python scripts/run_sql.py sql/mart/01_sales_daily.sql " + DAY,
         cwd=PROJECT,
     )
 
