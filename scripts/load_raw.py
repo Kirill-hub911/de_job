@@ -46,6 +46,10 @@ def load_day(day: str) -> int:
                     "{}, _source_file TEXT, "
                     "_loaded_at TIMESTAMPTZ DEFAULT now())"
                 ).format(col_defs)
+            
+            )
+            cur.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))", (file_name,)
             )
             cur.execute(
                 "DELETE FROM raw.checks WHERE _source_file = %s", (file_name,)

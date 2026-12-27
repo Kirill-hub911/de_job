@@ -11,6 +11,7 @@ with DAG(
     schedule="0 2 * * *",  # каждый день в 02:00 UTC = 07:00 по Ташкенту
     start_date=datetime(2026, 12, 1),
     catchup=False,
+    max_active_runs=1,
     default_args={"retries": 2, "retry_delay": timedelta(minutes=1)},
 ) as dag:
     generate = BashOperator(
