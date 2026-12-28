@@ -74,7 +74,20 @@ services:
       - ./sql:/opt/airflow/project/sql
       - ./data:/opt/airflow/project/data
 
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8
+    container_name: de_job_ch
+    environment:
+      CLICKHOUSE_USER: ${CH_USER}
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD}
+      CLICKHOUSE_DB: de_job
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - ch_data:/var/lib/clickhouse
+
 volumes:
   pg_data:
   minio_data:
   airflow_db_data:
+  ch_data:
