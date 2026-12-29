@@ -44,4 +44,17 @@ with DAG(
         cwd=PROJECT,
     )
 
-    generate >> upload_s3 >> load_raw >> clean >> mart
+    load_ch = BashOperator(
+        task_id="load_ch",
+        bash_command="python scripts/load_ch.py " + DAY,
+        cwd=PROJECT,
+    )
+
+    check = BashOperator(
+        task_id="check",
+        bash_command="python scripts/check_day.py " + DAY,
+        cwd=PROJECT,
+        retries=0,
+    )
+
+    generate >> upload_s3 >> load_raw >> clean >> [mart, load_ch] >> check
